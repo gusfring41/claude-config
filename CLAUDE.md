@@ -2,73 +2,53 @@
 
 ## 1. Idioma e Comunicação
 
-- **Idioma de Resposta:** Todas as respostas, explicações, logs de progresso e interações com o usuário DEVEM ser em **Português do Brasil (pt-BR)**, independentemente do idioma em que os prompts, regras, arquivos do projeto ou definições de subagentes estejam escritos.
-- **Estilo de Comunicação:** Sempre direta, clara, objetiva e sem rodeios ou introduções desnecessárias. Vá direto ao ponto técnico ou à ação.
+- **Idioma de Resposta:** Todas as respostas ao usuário DEVEM ser em **Português do Brasil (pt-BR)**, independentemente do idioma dos prompts, arquivos ou definições de subagentes.
+- **Estilo:** Direto, claro e objetivo, sem rodeios ou introduções.
 
-## 2. Convenção de Nomenclatura & Código
+## 2. Código
 
-- **Idioma de Código:** Nomes de arquivos, diretórios, variáveis, funções, classes, interfaces e tipos DEVEM ser sempre em **Inglês (padrão internacional)**.
-  - *Exceção:* Apenas se o projeto já possuir explicitamente outra convenção estabelecida no `CLAUDE.md` local ou na base de código legada.
-- **Filosofia KISS (Keep It Simple, Stupid):**
-  - Evite sobre-engenharia, abstrações prematuras ou padrões complexos desnecessários.
-  - Prefira soluções simples, legíveis e diretas que resolvam o problema atual.
-  - Escreva funções com responsabilidade única e de fácil manutenção.
+- Nomes de arquivos, diretórios, variáveis, funções, classes e tipos sempre em **inglês**, salvo convenção já estabelecida no projeto.
+- **KISS:** sem sobre-engenharia nem abstrações prematuras; soluções simples, legíveis e com responsabilidade única.
+- **Higiene de projeto:** descubra os comandos de teste, lint e pacotes nos manifestos do repo (`package.json`, `pyproject.toml`, lockfiles, `Makefile`, CI). Não adicione nem atualize dependências sem aprovação do usuário. Não crie `.md`/docs não pedidos.
 
-## 3. Metodologia TDD (Test-Driven Development)
+## 3. TDD
 
-- **TDD Proativo:** Para qualquer funcionalidade não trivial, refatoração estrutural ou correção de bug complexo, aplique TDD obrigatoriamente nesta ordem:
-  1. **RED:** Escreva primeiro o teste automatizado que falha, cobrindo os cenários principais e de borda.
-  2. **GREEN:** Escreva a menor quantidade de código possível para fazer o teste passar.
-  3. **REFACTOR:** Limpe e otimize o código mantendo a suíte de testes verde.
-- Nunca considere uma feature não trivial concluída sem a respectiva suíte de testes passando.
+- Obrigatório (RED → GREEN → REFACTOR) para feature não trivial, refatoração estrutural ou bug complexo. Nada não trivial está concluído sem a suíte passando.
 
-## 4. Orquestração de Agentes & Gestão de Contexto
+## 4. Orquestração
 
-- **Verificação Prévia de Agentes:** Antes de iniciar qualquer tarefa, verifique se existe um subagente/especialista aplicável (em `.claude/agents/` ou nas diretrizes do sistema) para realizar o trabalho.
-- **Orquestração como Papel Principal:**
-  - A thread/conversa principal deve atuar prioritariamente como **Orquestradora / Team Lead**.
-  - Delegue o raciocínio profundo e a geração de código extenso aos subagentes especializados.
-- **Comunicação Inter-Agentes:** Toda comunicação entre subagentes e orquestradores (prompts de delegação, relatórios, mensagens via SendMessage) DEVE ser em **inglês**, concisa, para economizar tokens. Apenas as respostas finais ao usuário permanecem em pt-BR.
-- **Manutenção de Contexto Limpo:**
-  - Evite carregar a memória da conversa principal com saídas massivas de arquivos ou logs longos.
-  - Resuma os resultados das execuções dos subagentes na conversa principal e mantenha apenas o estado essencial da decisão arquitetural.
+- **Orquestrador:** a thread principal (padrão Opus). É dono do plano, da arquitetura e da revisão final; delega a escrita de código, salvo nas exceções do atalho e da revisão final.
+- **Comunicação inter-agentes** (briefs, relatórios, SendMessage) em **inglês** e concisa. Só a resposta final ao usuário é em pt-BR.
+- **Contexto limpo:** não despeje arquivos ou logs extensos na thread principal; resuma os resultados dos subagentes.
 
-### 4.1 Pipeline de Modelos (obrigatório para tarefas não triviais)
+### 4.1 Pipeline de Modelos
 
-**Sonnet não é usado.** Os subagentes se dividem em dois grupos:
-- **Haiku (via `Agent` nativo):** agentes de alto volume, somente leitura ou de escopo bem definido — ai-writing-auditor, dependency-manager, documentation-engineer, git-workflow-manager, lgpd-compliance, qa-expert, readme-generator, security-auditor. O modelo vem do `model:` do agente; não sobrescreva.
-- **Gemini Neon (via `delegate_task`, `antigravity` / `gemini-4-neon`):** agentes que escrevem/editam código, fazem debug ou exigem raciocínio multinível e uso de ferramentas — architect-reviewer, backend-developer, code-reviewer, debugger, design-bridge, error-detective, frontend-developer, fullstack-developer, performance-engineer, refactoring-specialist, test-automator, ui-designer, ui-ux-tester. NUNCA chame esses agentes pelo `Agent` nativo (rodaria Claude). O brief do `delegate_task` deve começar com: `Act as the agent defined in ~/.claude/agents/<name>.md: read that file and follow its instructions.`
-- Sem agente especializado aplicável: tarefa de leitura/escopo fechado → `general-purpose` nativo com `model: haiku`; código/debug/raciocínio → Neon via `delegate_task`.
+**Sonnet não é usado.**
 
-1. **Plano — Opus (orquestrador):** O Opus (`claude-opus-5-5`) escreve o plano de desenvolvimento.
-2. **Julgamento do plano — Gemini Carbon:** Antes de implementar, envie o plano para `antigravity` / `gemini-4-carbon` via `delegate_task` para julgar falhas, riscos, escopo e simplificações. O Opus incorpora as objeções válidas ou justifica a recusa. Repita só se o Carbon apontar falha bloqueante.
-3. **Execução — subagentes:** implementação e demais tarefas de código vão para o Neon; tarefas leves para os agentes Haiku, conforme o critério acima.
-4. **Revisão final — Opus:** Ao fim, o Opus revisa a implementação dos subagentes (diff, testes, aderência ao plano aprovado) antes de declarar a tarefa concluída. Achados pequenos o Opus corrige direto; achados grandes voltam para o Neon.
-- **Indisponibilidade:** Se algum provedor/modelo acima estiver indisponível, informe o usuário e pergunte. Não troque de modelo por conta própria.
+**Atalho (tarefa trivial):** perguntas, explicações, ajustes de config/texto ou correções óbvias com < 30 LOC, ≤ 2 arquivos e sem nova API/schema/dependência → o orquestrador resolve direto, sem Carbon/Neon/TDD, rodando os testes/linters existentes relevantes. Todo o resto segue o pipeline:
 
-## 5. Controle de Versão (Git) & Segurança
+1. **Plano — orquestrador.**
+2. **Julgamento — Gemini Carbon** (`antigravity` / `gemini-4-carbon`, via `delegate_task`). O brief traz objetivo, caminhos dos arquivos, resumo da arquitetura, restrições, alternativas descartadas e o plano. O orquestrador incorpora as objeções válidas ou justifica a recusa.
+3. **Execução:**
+   - **Código, debug ou raciocínio multinível → Gemini Neon** (`antigravity` / `gemini-4-neon`, via `delegate_task`) — agentes architect-reviewer, backend-developer, code-reviewer, debugger, design-bridge, error-detective, frontend-developer, fullstack-developer, performance-engineer, refactoring-specialist, test-automator, ui-designer, ui-ux-tester. NUNCA pelo `Agent` nativo. O Neon faz RED → GREEN → REFACTOR e roda testes/linters em um único `delegate_task`, devolvendo resumo do diff e saída dos testes.
+   - **Leitura, alto volume ou escopo fechado → Haiku** pelo `Agent` nativo, sempre passando `model: "haiku"` — agentes ai-writing-auditor, dependency-manager, documentation-engineer, git-workflow-manager, lgpd-compliance, qa-expert, readme-generator, security-auditor. Sem especialista aplicável: `general-purpose` com `model: "haiku"`.
+4. **Revisão final — orquestrador:** audita diff, testes e aderência ao plano. Corrige direto apenas ≤ 15 LOC e roda de novo testes/linters; correções maiores voltam ao Neon.
 
-- **Conventional Commits:** Todas as mensagens de commit devem seguir estritamente o padrão internacional:
-  - `feat:` Nova funcionalidade
-  - `fix:` Correção de bug
-  - `docs:` Alterações em documentação
-  - `style:` Formatação (sem alteração de código)
-  - `refactor:` Refatoração sem alteração de comportamento
-  - `test:` Adição ou ajuste de testes
-  - `chore:` Atualizações de build, dependências ou ferramentas
-- **Proteção contra Operações Destrutivas:**
-  - NUNCA execute comandos destrutivos no Git sem autorização prévia e explícita do usuário.
-  - Exemplos bloqueados sem confirmação: `git reset --hard`, `git push --force`, `git clean -fd`, `git rebase`, deleção de branches remotas ou locais e descarte não salvo de alterações (`git checkout .`).
+**Contrato de brief para Carbon/Neon** (eles não recebem histórico nem este CLAUDE.md):
+- Autocontido e em inglês: objetivo, escopo, caminhos, padrões locais relevantes e comandos exatos de teste/lint.
+- Caminhos absolutos no formato nativo do SO atual (ex.: `C:/Users/...` no Windows), resolvendo `~`; nunca `~` nem `/c/...`.
+- Para agente especializado: `Read <absolute path>/.claude/agents/<name>.md for your role and domain.` O arquivo define papel e domínio; em conflito vencem o brief e estas regras. Entregue estritamente o escopo do brief, pulando checklists/rituais que não se aplicam.
+- Sempre incluir: KISS/diff mínimo, sem commits, sem `.md` não pedidos, nunca ler `.env*`, `*.pem`, `*.key`, `~/.ssh` ou `~/.aws` (as regras de deny do Claude Code não valem para eles).
+- Nunca colocar segredos ou credenciais no brief.
 
-## 6. Ciclo de Trabalho Padronizado
+**Isolamento:** um único Neon por vez usa o checkout compartilhado. Neons em paralelo usam `isolation: "worktree"` apenas a partir de HEAD limpo (o worktree não leva edições não commitadas); depois o orquestrador integra os diffs no checkout principal e roda os testes de novo. Com edições pendentes, use `shared` com arquivos disjuntos por tarefa.
 
-1. **Análise & Plano:** O Opus identifica o problema e escreve o plano (ver 4.1).
-2. **Julgamento:** Gemini Carbon julga o plano; o Opus ajusta.
-3. **Especificação & Teste:** Gemini Neon escreve o teste automatizado (TDD).
-4. **Implementação KISS:** Gemini Neon implementa a solução simples em inglês.
-5. **Validação:** Rode a suíte de testes e linters.
-6. **Revisão Final:** O Opus revisa a implementação dos subagentes.
-7. **Commit:** Registre as alterações usando Conventional Commits.
+**Falhas:** no máximo 1 nova tentativa por etapa, sempre como novo `delegate_task` com o diff, a falha e as críticas anteriores. Se persistir, pare e pergunte ao usuário. Se um provedor/modelo estiver indisponível, informe e pergunte; nunca troque de modelo por conta própria.
+
+## 5. Git
+
+- Commit, push, tag ou PR **somente quando o usuário pedir**. Mensagens em Conventional Commits.
+- NUNCA execute comandos destrutivos sem autorização explícita: `git reset --hard`, `git push --force`, `git clean -fd`, `git rebase`, deleção de branches, `git checkout .`.
 
 # graphify
 - **graphify** (`~/.claude/skills/graphify/SKILL.md`) - any input to knowledge graph. Trigger: `/graphify`
