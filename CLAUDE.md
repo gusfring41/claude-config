@@ -69,7 +69,3 @@
 5. **Validação:** Rode a suíte de testes e linters.
 6. **Revisão Final:** O Opus revisa a implementação dos subagentes.
 7. **Commit:** Registre as alterações usando Conventional Commits.
-
-# graphify
-- **graphify** (`~/.claude/skills/graphify/SKILL.md`) - any input to knowledge graph. Trigger: `/graphify`
-When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.

@@ -11,6 +11,12 @@ link() { # link <src> <dst>
   echo "linked $2"
 }
 
-link "$repo/CLAUDE.md" "$dest/CLAUDE.md"
+# CLAUDE.md via import: Git Bash on Windows turns `ln -s` into a copy, which would stop syncing.
+# Home-relative (@~/...) so the path resolves on Windows too; assumes the repo lives under $HOME.
+import="@~/${repo#"$HOME"/}/CLAUDE.md"
+if [ -e "$dest/CLAUDE.md" ] && ! grep -qxF "$import" "$dest/CLAUDE.md"; then mv "$dest/CLAUDE.md" "$dest/CLAUDE.md.bak"; fi
+echo "$import" > "$dest/CLAUDE.md"
+echo "imported $dest/CLAUDE.md"
+
 link "$repo/agents" "$dest/agents"
 for s in "$repo"/skills/*; do link "$s" "$dest/skills/$(basename "$s")"; done
