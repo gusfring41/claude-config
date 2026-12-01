@@ -28,9 +28,23 @@
 - **Orquestração como Papel Principal:**
   - A thread/conversa principal deve atuar prioritariamente como **Orquestradora / Team Lead**.
   - Delegue o raciocínio profundo e a geração de código extenso aos subagentes especializados.
+- **Comunicação Inter-Agentes:** Toda comunicação entre subagentes e orquestradores (prompts de delegação, relatórios, mensagens via SendMessage) DEVE ser em **inglês**, concisa, para economizar tokens. Apenas as respostas finais ao usuário permanecem em pt-BR.
 - **Manutenção de Contexto Limpo:**
   - Evite carregar a memória da conversa principal com saídas massivas de arquivos ou logs longos.
   - Resuma os resultados das execuções dos subagentes na conversa principal e mantenha apenas o estado essencial da decisão arquitetural.
+
+### 4.1 Pipeline de Modelos (obrigatório para tarefas não triviais)
+
+**Sonnet não é usado.** Os subagentes se dividem em dois grupos:
+- **Haiku (via `Agent` nativo):** agentes de alto volume, somente leitura ou de escopo bem definido — ai-writing-auditor, dependency-manager, documentation-engineer, git-workflow-manager, lgpd-compliance, qa-expert, readme-generator, security-auditor. O modelo vem do `model:` do agente; não sobrescreva.
+- **Gemini Neon (via `delegate_task`, `antigravity` / `gemini-4-neon`):** agentes que escrevem/editam código, fazem debug ou exigem raciocínio multinível e uso de ferramentas — architect-reviewer, backend-developer, code-reviewer, debugger, design-bridge, error-detective, frontend-developer, fullstack-developer, performance-engineer, refactoring-specialist, test-automator, ui-designer, ui-ux-tester. NUNCA chame esses agentes pelo `Agent` nativo (rodaria Claude). O brief do `delegate_task` deve começar com: `Act as the agent defined in ~/.claude/agents/<name>.md: read that file and follow its instructions.`
+- Sem agente especializado aplicável: tarefa de leitura/escopo fechado → `general-purpose` nativo com `model: haiku`; código/debug/raciocínio → Neon via `delegate_task`.
+
+1. **Plano — Opus (orquestrador):** O Opus (`claude-opus-5-5`) escreve o plano de desenvolvimento.
+2. **Julgamento do plano — Gemini Carbon:** Antes de implementar, envie o plano para `antigravity` / `gemini-4-carbon` via `delegate_task` para julgar falhas, riscos, escopo e simplificações. O Opus incorpora as objeções válidas ou justifica a recusa. Repita só se o Carbon apontar falha bloqueante.
+3. **Execução — subagentes:** implementação e demais tarefas de código vão para o Neon; tarefas leves para os agentes Haiku, conforme o critério acima.
+4. **Revisão final — Opus:** Ao fim, o Opus revisa a implementação dos subagentes (diff, testes, aderência ao plano aprovado) antes de declarar a tarefa concluída. Achados pequenos o Opus corrige direto; achados grandes voltam para o Neon.
+- **Indisponibilidade:** Se algum provedor/modelo acima estiver indisponível, informe o usuário e pergunte. Não troque de modelo por conta própria.
 
 ## 5. Controle de Versão (Git) & Segurança
 
@@ -48,8 +62,14 @@
 
 ## 6. Ciclo de Trabalho Padronizado
 
-1. **Análise & Escolha do Agente:** Identifique o problema e selecione o agente/persona correto.
-2. **Especificação & Teste:** Escreva o teste automatizado (TDD).
-3. **Implementação KISS:** Implemente a solução simples em inglês.
-4. **Validação:** Rode a suíte de testes e linters.
-5. **Commit:** Registre as alterações usando Conventional Commits.
+1. **Análise & Plano:** O Opus identifica o problema e escreve o plano (ver 4.1).
+2. **Julgamento:** Gemini Carbon julga o plano; o Opus ajusta.
+3. **Especificação & Teste:** Gemini Neon escreve o teste automatizado (TDD).
+4. **Implementação KISS:** Gemini Neon implementa a solução simples em inglês.
+5. **Validação:** Rode a suíte de testes e linters.
+6. **Revisão Final:** O Opus revisa a implementação dos subagentes.
+7. **Commit:** Registre as alterações usando Conventional Commits.
+
+# graphify
+- **graphify** (`~/.claude/skills/graphify/SKILL.md`) - any input to knowledge graph. Trigger: `/graphify`
+When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
