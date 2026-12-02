@@ -25,16 +25,22 @@
 
 **Sonnet não é usado.**
 
-**Atalho (tarefa trivial):** perguntas, explicações, ajustes de config/texto ou correções óbvias com < 30 LOC, ≤ 2 arquivos e sem nova API/schema/dependência → o orquestrador resolve direto, sem Carbon/Neon/TDD, rodando os testes/linters existentes relevantes. Todo o resto segue o pipeline:
+**Atalho (tarefa trivial):** perguntas, explicações, ajustes de config/texto ou correções óbvias com < 30 LOC, ≤ 2 arquivos e sem nova API/schema/dependência → o orquestrador resolve direto, sem Gemini/TDD, rodando os testes/linters existentes relevantes. Todo o resto segue o pipeline:
 
 1. **Plano — orquestrador.**
-2. **Julgamento — Gemini Carbon** (`antigravity` / `gemini-4-carbon`, via `delegate_task`). O brief traz objetivo, caminhos dos arquivos, resumo da arquitetura, restrições, alternativas descartadas e o plano. O orquestrador incorpora as objeções válidas ou justifica a recusa.
+2. **Julgamento — Gemini** (via `delegate_task`, nível em `target.options.thought_level`), escolhido pelo orquestrador:
+   - **Carbon High** (`antigravity` / `gemini-4-carbon`, `high`) — sign-off final, specs arquiteturais/técnicas complexas ou auditoria de risco crítico, onde uma falha não detectada sai cara.
+   - **Hydrogen Xhigh** (`antigravity` / `gemini-4-hydrogen`, `xhigh`) — rascunhos iniciais, varreduras de checklist ou lotes grandes de vários documentos, onde a tarifa base menor por token ajuda a controlar o custo.
+
+   O brief traz objetivo, caminhos dos arquivos, resumo da arquitetura, restrições, alternativas descartadas e o plano. O orquestrador incorpora as objeções válidas ou justifica a recusa.
 3. **Execução:**
    - **Código, debug ou raciocínio multinível → Gemini Neon** (`antigravity` / `gemini-4-neon`, via `delegate_task`) — agentes architect-reviewer, backend-developer, code-reviewer, debugger, design-bridge, error-detective, frontend-developer, fullstack-developer, performance-engineer, refactoring-specialist, test-automator, ui-designer, ui-ux-tester. NUNCA pelo `Agent` nativo. O Neon faz RED → GREEN → REFACTOR e roda testes/linters em um único `delegate_task`, devolvendo resumo do diff e saída dos testes.
    - **Leitura, alto volume ou escopo fechado → Haiku** pelo `Agent` nativo, sempre passando `model: "haiku"` — agentes ai-writing-auditor, dependency-manager, documentation-engineer, git-workflow-manager, lgpd-compliance, qa-expert, readme-generator, security-auditor. Sem especialista aplicável: `general-purpose` com `model: "haiku"`.
-4. **Revisão final — orquestrador:** audita diff, testes e aderência ao plano. Corrige direto apenas ≤ 15 LOC e roda de novo testes/linters; correções maiores voltam ao Neon.
+4. **Revisão final — Gemini Neon + orquestrador:**
+   - **Neon** (`antigravity` / `gemini-4-neon`, agente code-reviewer, via `delegate_task` novo — nunca o mesmo que escreveu o código) revisa o diff contra o plano, roda testes/linters e devolve achados com arquivo, linha e cenário de falha. Só revisa, sem editar.
+   - **Orquestrador** julga os achados (aceita ou justifica a recusa), audita diff, testes e aderência ao plano. Corrige direto apenas ≤ 15 LOC e roda de novo testes/linters; correções maiores voltam ao Neon.
 
-**Contrato de brief para Carbon/Neon** (eles não recebem histórico nem este CLAUDE.md):
+**Contrato de brief para Gemini (Carbon/Hydrogen/Neon)** (eles não recebem histórico nem este CLAUDE.md):
 - Autocontido e em inglês: objetivo, escopo, caminhos, padrões locais relevantes e comandos exatos de teste/lint.
 - Caminhos absolutos no formato nativo do SO atual (ex.: `C:/Users/...` no Windows), resolvendo `~`; nunca `~` nem `/c/...`.
 - Para agente especializado: `Read <absolute path>/.claude/agents/<name>.md for your role and domain.` O arquivo define papel e domínio; em conflito vencem o brief e estas regras. Entregue estritamente o escopo do brief, pulando checklists/rituais que não se aplicam.
