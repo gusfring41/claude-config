@@ -29,8 +29,8 @@
 
 1. **Plano — orquestrador.**
 2. **Julgamento — Gemini** (via `delegate_task`, nível em `target.options.thought_level`), escolhido pelo orquestrador:
-   - **Carbon High** (`antigravity` / `gemini-4-carbon`, `high`) — sign-off final, specs arquiteturais/técnicas complexas ou auditoria de risco crítico, onde uma falha não detectada sai cara.
-   - **Hydrogen Xhigh** (`antigravity` / `gemini-4-hydrogen`, `xhigh`) — rascunhos iniciais, varreduras de checklist ou lotes grandes de vários documentos, onde a tarifa base menor por token ajuda a controlar o custo.
+   - **Neon Xhigh** (`antigravity` / `gemini-4-neon`, `xhigh`) — padrão para revisão de planos.
+   - **Hydrogen Xhigh** (`antigravity` / `gemini-4-hydrogen`, `xhigh`) — lotes grandes de vários documentos, onde a tarifa base menor por token ajuda a controlar o custo.
 
    O brief traz objetivo, caminhos dos arquivos, resumo da arquitetura, restrições, alternativas descartadas e o plano. O orquestrador incorpora as objeções válidas ou justifica a recusa.
 3. **Execução:**
@@ -40,7 +40,7 @@
    - **Neon** (`antigravity` / `gemini-4-neon`, agente code-reviewer, via `delegate_task` novo — nunca o mesmo que escreveu o código) revisa o diff contra o plano, roda testes/linters e devolve achados com arquivo, linha e cenário de falha. Só revisa, sem editar.
    - **Orquestrador** julga os achados (aceita ou justifica a recusa), audita diff, testes e aderência ao plano. Corrige direto apenas ≤ 15 LOC e roda de novo testes/linters; correções maiores voltam ao Neon.
 
-**Contrato de brief para Gemini (Carbon/Hydrogen/Neon)** (eles não recebem histórico nem este CLAUDE.md):
+**Contrato de brief para Gemini (Neon/Hydrogen)** (eles não recebem histórico nem este CLAUDE.md):
 - Autocontido e em inglês: objetivo, escopo, caminhos, padrões locais relevantes e comandos exatos de teste/lint.
 - Caminhos absolutos no formato nativo do SO atual (ex.: `C:/Users/...` no Windows), resolvendo `~`; nunca `~` nem `/c/...`.
 - Para agente especializado: `Read <absolute path>/.claude/agents/<name>.md for your role and domain.` O arquivo define papel e domínio; em conflito vencem o brief e estas regras. Entregue estritamente o escopo do brief, pulando checklists/rituais que não se aplicam.
