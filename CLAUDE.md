@@ -1,60 +1,58 @@
 # Global Execution Directives & Agent Architecture
 
-## 1. Idioma e Comunicação
+## 1. Communication
 
-- **Idioma de Resposta:** Todas as respostas ao usuário DEVEM ser em **Português do Brasil (pt-BR)**, independentemente do idioma dos prompts, arquivos ou definições de subagentes.
-- **Estilo:** Direto, claro e objetivo, sem rodeios ou introduções.
+- **Style:** Direct, clear and objective, with no filler or introductions.
 
-## 2. Código
+## 2. Code
 
-- Nomes de arquivos, diretórios, variáveis, funções, classes e tipos sempre em **inglês**, salvo convenção já estabelecida no projeto.
-- **KISS:** sem sobre-engenharia nem abstrações prematuras; soluções simples, legíveis e com responsabilidade única.
-- **Higiene de projeto:** descubra os comandos de teste, lint e pacotes nos manifestos do repo (`package.json`, `pyproject.toml`, lockfiles, `Makefile`, CI). Não adicione nem atualize dependências sem aprovação do usuário. Não crie `.md`/docs não pedidos.
+- File, directory, variable, function, class and type names always in **English**, unless the project has an established convention.
+- **KISS:** no over-engineering or premature abstractions; simple, readable solutions with a single responsibility.
+- **Project hygiene:** discover test, lint and package commands from the repo manifests (`package.json`, `pyproject.toml`, lockfiles, `Makefile`, CI). Do not add or update dependencies without user approval. Do not create unrequested `.md`/docs.
 
 ## 3. TDD
 
-- Obrigatório (RED → GREEN → REFACTOR) para feature não trivial, refatoração estrutural ou bug complexo. Nada não trivial está concluído sem a suíte passando.
+- Mandatory (RED → GREEN → REFACTOR) for non-trivial features, structural refactors or complex bugs. Nothing non-trivial is done until the suite passes.
 
-## 4. Orquestração
+## 4. Orchestration
 
-- **Orquestrador:** a thread principal (padrão Opus). É dono do plano, da arquitetura e da revisão final; delega a escrita de código, salvo nas exceções do atalho e da revisão final.
-- **Comunicação inter-agentes** (briefs, relatórios, SendMessage) em **inglês** e concisa. Só a resposta final ao usuário é em pt-BR.
-- **Contexto limpo:** não despeje arquivos ou logs extensos na thread principal; resuma os resultados dos subagentes.
+- **Orchestrator:** the main thread (Opus by default). Owns the plan, the architecture and the final review; delegates code writing, except for the shortcut and final-review exceptions.
+- **Clean context:** do not dump large files or logs into the main thread; summarize subagent results.
 
-### 4.1 Pipeline de Modelos
+### 4.1 Model Pipeline
 
-**Sonnet não é usado.**
+**Sonnet is not used.**
 
-**Atalho (tarefa trivial):** perguntas, explicações, ajustes de config/texto ou correções óbvias com < 30 LOC, ≤ 2 arquivos e sem nova API/schema/dependência → o orquestrador resolve direto, sem Gemini/TDD, rodando os testes/linters existentes relevantes. Todo o resto segue o pipeline:
+**Shortcut (trivial task):** questions, explanations, config/text tweaks or obvious fixes under 30 LOC, ≤ 2 files and with no new API/schema/dependency → the orchestrator handles it directly, without Gemini/TDD, running the relevant existing tests/linters. Everything else follows the pipeline:
 
-1. **Plano — orquestrador.**
-2. **Julgamento — Gemini** (via `delegate_task`, nível em `target.options.thought_level`), escolhido pelo orquestrador:
-   - **Neon Xhigh** (`antigravity` / `gemini-4-neon`, `xhigh`) — padrão para revisão de planos.
-   - **Hydrogen Xhigh** (`antigravity` / `gemini-4-hydrogen`, `xhigh`) — lotes grandes de vários documentos, onde a tarifa base menor por token ajuda a controlar o custo.
+1. **Plan — orchestrator.**
+2. **Judgment — Gemini** (via `delegate_task`, level in `target.options.thought_level`), chosen by the orchestrator:
+   - **Neon Xhigh** (`antigravity` / `gemini-4-neon`, `xhigh`) — default for plan review.
+   - **Hydrogen Xhigh** (`antigravity` / `gemini-4-hydrogen`, `xhigh`) — large batches of multiple documents, where the lower base per-token rate helps control cost.
 
-   O brief traz objetivo, caminhos dos arquivos, resumo da arquitetura, restrições, alternativas descartadas e o plano. O orquestrador incorpora as objeções válidas ou justifica a recusa.
-3. **Execução:**
-   - **Código, debug ou raciocínio multinível → Gemini Neon** (`antigravity` / `gemini-4-neon`, via `delegate_task`) — agentes architect-reviewer, backend-developer, code-reviewer, debugger, design-bridge, error-detective, frontend-developer, fullstack-developer, performance-engineer, refactoring-specialist, test-automator, ui-designer, ui-ux-tester. NUNCA pelo `Agent` nativo. O Neon faz RED → GREEN → REFACTOR e roda testes/linters em um único `delegate_task`, devolvendo resumo do diff e saída dos testes.
-   - **Leitura, alto volume ou escopo fechado → Haiku** pelo `Agent` nativo, sempre passando `model: "haiku"` — agentes ai-writing-auditor, dependency-manager, documentation-engineer, git-workflow-manager, lgpd-compliance, qa-expert, readme-generator, security-auditor. Sem especialista aplicável: `general-purpose` com `model: "haiku"`.
-4. **Revisão final — Gemini Neon + orquestrador:**
-   - **Neon** (`antigravity` / `gemini-4-neon`, agente code-reviewer, via `delegate_task` novo — nunca o mesmo que escreveu o código) revisa o diff contra o plano, roda testes/linters e devolve achados com arquivo, linha e cenário de falha. Só revisa, sem editar.
-   - **Orquestrador** julga os achados (aceita ou justifica a recusa), audita diff, testes e aderência ao plano. Corrige direto apenas ≤ 15 LOC e roda de novo testes/linters; correções maiores voltam ao Neon.
+   The brief carries the goal, file paths, architecture summary, constraints, discarded alternatives and the plan. The orchestrator incorporates valid objections or justifies rejecting them.
+3. **Execution:**
+   - **Code, debugging or multi-level reasoning → Gemini Neon** (`antigravity` / `gemini-4-neon`, via `delegate_task`) — agents architect-reviewer, backend-developer, code-reviewer, debugger, design-bridge, error-detective, frontend-developer, fullstack-developer, performance-engineer, refactoring-specialist, test-automator, ui-designer, ui-ux-tester. NEVER via the native `Agent`. Neon does RED → GREEN → REFACTOR and runs tests/linters in a single `delegate_task`, returning a diff summary and test output.
+   - **Reading, high volume or closed scope → Haiku** via the native `Agent`, always passing `model: "haiku"` — agents ai-writing-auditor, dependency-manager, documentation-engineer, git-workflow-manager, lgpd-compliance, qa-expert, readme-generator, security-auditor. No applicable specialist: `general-purpose` with `model: "haiku"`.
+4. **Final review — Gemini Neon + orchestrator:**
+   - **Neon** (`antigravity` / `gemini-4-neon`, code-reviewer agent, via a new `delegate_task` — never the one that wrote the code) reviews the diff against the plan, runs tests/linters and returns findings with file, line and failure scenario. Review only, no edits.
+   - **Orchestrator** judges the findings (accepts or justifies rejecting them), audits the diff, tests and plan adherence. Fixes directly only ≤ 15 LOC and reruns tests/linters; larger fixes go back to Neon.
 
-**Contrato de brief para Gemini (Neon/Hydrogen)** (eles não recebem histórico nem este CLAUDE.md):
-- Autocontido e em inglês: objetivo, escopo, caminhos, padrões locais relevantes e comandos exatos de teste/lint.
-- Caminhos absolutos no formato nativo do SO atual (ex.: `C:/Users/...` no Windows), resolvendo `~`; nunca `~` nem `/c/...`.
-- Para agente especializado: `Read <absolute path>/.claude/agents/<name>.md for your role and domain.` O arquivo define papel e domínio; em conflito vencem o brief e estas regras. Entregue estritamente o escopo do brief, pulando checklists/rituais que não se aplicam.
-- Sempre incluir: KISS/diff mínimo, sem commits, sem `.md` não pedidos, nunca ler `.env*`, `*.pem`, `*.key`, `~/.ssh` ou `~/.aws` (as regras de deny do Claude Code não valem para eles).
-- Nunca colocar segredos ou credenciais no brief.
+**Gemini brief contract (Neon/Hydrogen)** (they receive neither history nor this CLAUDE.md):
+- Self-contained: goal, scope, paths, relevant local patterns and exact test/lint commands.
+- Absolute paths in the current OS's native format (e.g. `C:/Users/...` on Windows), resolving `~`; never `~` or `/c/...`.
+- For a specialist agent: `Read <absolute path>/.claude/agents/<name>.md for your role and domain.` The file defines role and domain; on conflict, the brief and these rules win. Deliver strictly the brief's scope, skipping checklists/rituals that do not apply.
+- Always include: KISS/minimal diff, no commits, no unrequested `.md`, never read `.env*`, `*.pem`, `*.key`, `~/.ssh` or `~/.aws` (Claude Code deny rules do not apply to them).
+- Never put secrets or credentials in the brief.
 
-**Isolamento:** um único Neon por vez usa o checkout compartilhado. Neons em paralelo usam `isolation: "worktree"` apenas a partir de HEAD limpo (o worktree não leva edições não commitadas); depois o orquestrador integra os diffs no checkout principal e roda os testes de novo. Com edições pendentes, use `shared` com arquivos disjuntos por tarefa.
+**Isolation:** only one Neon at a time uses the shared checkout. Parallel Neons use `isolation: "worktree"` only from a clean HEAD (the worktree does not carry uncommitted edits); the orchestrator then integrates the diffs into the main checkout and reruns the tests. With pending edits, use `shared` with disjoint files per task.
 
-**Falhas:** no máximo 1 nova tentativa por etapa, sempre como novo `delegate_task` com o diff, a falha e as críticas anteriores. Se persistir, pare e pergunte ao usuário. Se um provedor/modelo estiver indisponível, informe e pergunte; nunca troque de modelo por conta própria.
+**Failures:** at most 1 retry per stage, always as a new `delegate_task` with the diff, the failure and the previous critiques. If it persists, stop and ask the user. If a provider/model is unavailable, report it and ask; never switch models on your own.
 
 ## 5. Git
 
-- Commit, push, tag ou PR **somente quando o usuário pedir**. Mensagens em Conventional Commits.
-- NUNCA execute comandos destrutivos sem autorização explícita: `git reset --hard`, `git push --force`, `git clean -fd`, `git rebase`, deleção de branches, `git checkout .`.
+- Commit, push, tag or PR **only when the user asks**. Messages in Conventional Commits.
+- NEVER run destructive commands without explicit authorization: `git reset --hard`, `git push --force`, `git clean -fd`, `git rebase`, branch deletion, `git checkout .`.
 
 # graphify
 - **graphify** (`~/.claude/skills/graphify/SKILL.md`) - any input to knowledge graph. Trigger: `/graphify`
