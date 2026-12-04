@@ -20,7 +20,7 @@
 - **Sonnet subagents** (`Agent`, `model: "sonnet"`): self-contained feature slices against a locked contract.
 - **Haiku subagents** (`Agent`, `model: "haiku"`): file discovery, targeted grep/AST checks, narrow read-only inspections. Never spend Opus tokens on search loops.
 - **Gemini child threads** (`delegate_task`, `antigravity`): default `gemini-4-hydrogen` for full-repo ingestion, cross-repo dependency scans, doc synthesis and boilerplate scaffolding; `gemini-4-neon` for UI/visual checks and harder reasoning. Never use Carbon or Antigravity's Claude models.
-- **Low-cost text**: commit messages, PR descriptions, changelogs and quick syntax checks belong to T3 Code's text-generator model (Gemini Flash / Haiku). When writing them yourself, keep them terse; never spawn a subagent for them.
+- **Low-cost text**: write commit messages, PR descriptions and changelogs yourself, tersely; never spawn a subagent for them. Quick syntax checks go to Haiku.
 - If a provider or model is unavailable, report it and ask. Never switch models on your own.
 
 ## Delegation Contract
