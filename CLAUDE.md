@@ -32,11 +32,15 @@
 
    The brief carries the goal, file paths, architecture summary, constraints, discarded alternatives and the plan. The orchestrator incorporates valid objections or justifies rejecting them.
 3. **Execution:**
-   - **Code, debugging or multi-level reasoning → Gemini Neon** (`antigravity` / `gemini-4-neon`, via `delegate_task`) — agents architect-reviewer, backend-developer, code-reviewer, debugger, design-bridge, error-detective, frontend-developer, fullstack-developer, performance-engineer, refactoring-specialist, test-automator, ui-designer, ui-ux-tester. NEVER via the native `Agent`. Neon does RED → GREEN → REFACTOR and runs tests/linters in a single `delegate_task`, returning a diff summary and test output.
+   - **Code → Gemini via `delegate_task`, NEVER the native `Agent`:**
+     - **Hydrogen** (`antigravity` / `gemini-4-hydrogen`) — default for routine code: simple features, tests, small refactors.
+     - **Neon** (`antigravity` / `gemini-4-neon`) — debugging, architecture, performance or multi-level reasoning.
+
+     Agents: architect-reviewer, backend-developer, code-reviewer, debugger, design-bridge, error-detective, frontend-developer, fullstack-developer, performance-engineer, refactoring-specialist, test-automator, ui-designer, ui-ux-tester. The writer does RED → GREEN → REFACTOR and runs tests/linters in a single `delegate_task`, returning a diff summary and test output.
    - **Reading, high volume or closed scope → Haiku** via the native `Agent`, always passing `model: "haiku"` — agents ai-writing-auditor, dependency-manager, documentation-engineer, git-workflow-manager, lgpd-compliance, qa-expert, readme-generator, security-auditor. No applicable specialist: `general-purpose` with `model: "haiku"`.
 4. **Final review — Gemini Neon + orchestrator:**
    - **Neon** (`antigravity` / `gemini-4-neon`, code-reviewer agent, via a new `delegate_task` — never the one that wrote the code) reviews the diff against the plan, runs tests/linters and returns findings with file, line and failure scenario. Review only, no edits.
-   - **Orchestrator** judges the findings (accepts or justifies rejecting them), audits the diff, tests and plan adherence. Fixes directly only ≤ 15 LOC and reruns tests/linters; larger fixes go back to Neon.
+   - **Orchestrator** judges the findings (accepts or justifies rejecting them), audits the diff, tests and plan adherence. Fixes directly only ≤ 15 LOC and reruns tests/linters; larger fixes go back to a Gemini writer.
 
 **Gemini brief contract (Neon/Hydrogen)** (they receive neither history nor this CLAUDE.md):
 - Self-contained: goal, scope, paths, relevant local patterns and exact test/lint commands.
@@ -45,7 +49,7 @@
 - Always include: KISS/minimal diff, no commits, no unrequested `.md`, never read `.env*`, `*.pem`, `*.key`, `~/.ssh` or `~/.aws` (Claude Code deny rules do not apply to them).
 - Never put secrets or credentials in the brief.
 
-**Isolation:** only one Neon at a time uses the shared checkout. Parallel Neons use `isolation: "worktree"` only from a clean HEAD (the worktree does not carry uncommitted edits); the orchestrator then integrates the diffs into the main checkout and reruns the tests. With pending edits, use `shared` with disjoint files per task.
+**Isolation:** only one Gemini writer at a time uses the shared checkout. Parallel writers use `isolation: "worktree"` only from a clean HEAD (the worktree does not carry uncommitted edits); the orchestrator then integrates the diffs into the main checkout and reruns the tests. With pending edits, use `shared` with disjoint files per task.
 
 **Failures:** at most 1 retry per stage, always as a new `delegate_task` with the diff, the failure and the previous critiques. If it persists, stop and ask the user. If a provider/model is unavailable, report it and ask; never switch models on your own.
 
