@@ -1,76 +1,37 @@
-# Global Instructions
+# Global Engineering & Agent Contract
 
-## Communication
-- Concise, code-first English. No filler, recaps or unsolicited tutorials.
+## 1. Alignment & Finish Conditions
+- Before any non-trivial implementation, restate in your own words: (1) the goal, (2) the problem being solved, and (3) the smallest change required.
+- Never start open-ended work without a concrete **Finish Condition** (an observable command, runtime check, or behavioral assertion).
+- Never quietly relax a finish condition when hitting obstacles. If a check cannot be completed or verified, report `inconclusive` with exact reasons—never fake confidence.
 
-## Environment
-- Native OS varies: Windows (work), Linux (home), sometimes WSL. Detect the OS and active shell before running commands; never assume WSL or Unix-only paths.
-- Use OS-native absolute paths and the active shell's syntax (PowerShell vs POSIX).
-- Work runs in T3 Code across multi-repo workspaces, isolated Git worktrees, and cross-harness child threads (`antigravity`).
-- Discover test/lint/build/package commands from manifests (`package.json`, `pyproject.toml`, lockfiles, `Makefile`, CI). Never add or update dependencies without approval.
+## 2. Verification First (Empirical Proof Only)
+- A passing build, typecheck, or unit test alone is NOT proof of correctness. Match verification to the change:
+  - **CLI / Backend:** run the real command or endpoint and inspect actual output/state.
+  - **UI / Frontend:** drive the real flow in a running app (Playwright / browser preview / CDP) and check console/network/visual state.
+  - **Migrations / Storage:** replay input and read the persisted value back.
+  - **Performance:** compare before/after measurements or profiles.
+- Reuse existing project verification CLIs, scripts, or `verify-*` skills instead of writing ad-hoc diagnostic scripts from scratch.
+- **Test behavior, not implementation.** Never write tautological tests that merely mirror internal logic or mock away the behavior under test.
 
-## Code
-- Identifiers and file names in English unless the project has its own convention.
-- KISS: minimal diff, no premature abstraction. Follow existing patterns in legacy code; ship the smallest working slice first on greenfield work.
-- TDD (RED → GREEN → REFACTOR) for non-trivial features, structural refactors, and complex bugs. Not done until the test suite passes.
-- No unrequested `.md`/docs.
+## 3. Codebase Discipline & Anti-Slop
+- **Hard rules over soft rules:** enforce invariants through types, data structures, and boundary validation so invalid states are unrepresentable.
+- **KISS & minimal diffs:** prefer small, focused changes over speculative abstractions or sweeping refactors.
+- **No band-aid comments:** do not add code comments to explain what code does or to justify workarounds. Make the code self-evident instead.
+- **No silent suppressions:** never add `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, or `any` to silence errors unless explicitly approved.
+- **Conventions:** write all code identifiers, commit messages, and documentation in English, unless the project already uses another convention. Use Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `chore:`).
+- **Eliminate recurring friction:** when a mistake or workaround pattern repeats, fix the root cause in order of leverage: (1) architecture/types → (2) lint rule or test → (3) on-demand skill.
 
-## Harness & Model Division (Optimal Routing)
-Route every task to the harness/model with the highest strength-to-cost ratio. Never use Antigravity's Claude models or Carbon.
+## 4. Multi-Agent & Cross-Provider Routing (T3 Code)
+- **Single-agent by default.** Only spawn subagents or `delegate_task` when one of these triggers applies:
+  1. **Context Protection:** lookup, log scan, or broad codebase exploration (>5 files or >1,000 tokens of noise). Delegate to `explorer` (Haiku) or Google Antigravity via `delegate_task` and return only a 50–150 token summary.
+  2. **Parallelization:** independent search facets or competing throwaway architecture prototypes. Never edit the same directory concurrently—always isolate parallel work in separate Git worktrees.
+  3. **Independent Judgment:** before declaring a non-trivial task complete, route the `git diff` + verification evidence to a clean context on the **opposite provider** (Claude → Antigravity, or Antigravity → Claude via `delegate_task`, falling back to `auditor`) to audit for real bugs and tautological tests.
+- **Quota fallback:** if the active provider hits a rate limit, hand off the Finish Condition and current `git status`/`git diff` summary to the other provider instead of pausing work.
+- **Max depth 1:** subagents must never spawn nested subagents.
 
-### 1. Claude Code — Precision, Contracts & Deep Execution
-- **Opus (main thread — Lead Architect & Final Gatekeeper)**:
-  - Owns system architecture, cross-repo API/schema/type contracts, subtle multi-file refactors, root-cause debugging, and final PR diff review.
-  - Keep context lean: never perform broad file discovery, full-repo reads, or raw log dumps on Opus.
-- **Sonnet subagents (`Agent`, `model: "sonnet"`)**:
-  - Implement self-contained feature slices, TDD test suites, and isolated bug fixes strictly against a locked contract.
-- **Haiku subagents (`Agent`, `model: "haiku"`)**:
-  - Fast targeted grep/AST queries, narrow read-only file inspections, and quick syntax/type checks. Never spend Opus tokens on search loops.
-
-### 2. Antigravity (`delegate_task`) — Massive Context, Visual Verification & Scaffolding
-- **`gemini-4-hydrogen` (High-Throughput Ingestion & Boilerplate)**:
-  - Full-repo or multi-repo ingestion, cross-repo dependency/usage mapping, large-log/trace triage, PRD/doc synthesis, and multi-file boilerplate scaffolding from a strict spec.
-  - Use whenever reading >5 large files or mapping unfamiliar subsystems to protect Claude's context window.
-- **`gemini-4-neon` (Visual/Browser Artifacts & Secondary Reasoning)**:
-  - UI/UX verification, browser rendering checks, layout/E2E flow validation via visual artifacts, and second-opinion architectural/edge-case audits before final sign-off.
-- **Zero-Spawn / Self-Handled**:
-  - Write commit messages, PR descriptions, and changelogs directly in the active thread, tersely.
-- **Fallback Rule**:
-  - If a provider or model is unavailable, stop, report it, and ask. Never switch models silently.
-
-## Cross-Harness Execution Workflow
-1. **Ingest & Map (Antigravity `hydrogen`)**: For unfamiliar areas or cross-repo impact, delegate full-context mapping first; return only a compressed file/symbol map.
-2. **Lock Contract (Claude `Opus`)**: Define/verify shared types, schemas, and interfaces upstream before spawning implementation workers.
-3. **Implement in Parallel (Claude `Sonnet` / Antigravity `hydrogen`)**:
-   - Logic-heavy, TDD, and stateful modules → `Sonnet` subagents.
-   - Repetitive scaffolding, migrations, and large boilerplate → `gemini-4-hydrogen`.
-4. **Verify Visually & Functionally**:
-   - Unit/integration/type suites → `Sonnet` or `Haiku` verification pass.
-   - Frontend/UI/browser behavior → `gemini-4-neon` visual check.
-5. **Final Gate (Claude `Opus`)**: Inspect final `git diff` against acceptance criteria and architectural invariants.
-
-## Delegation Contract
-Every subagent or child-thread brief must be 100% self-contained (zero reliance on prior chat history) and include only:
-- **Target paths**: absolute, OS-native paths (`~` resolved).
-- **Locked contracts**: exact interfaces, types, schemas, or sample payloads.
-- **Acceptance criteria**: explicit deliverables and exact test/lint/build commands.
-- **Hard constraints**: minimal diff, no commits, no unrequested docs, never read `.env*`, `*.pem`, `*.key`, `~/.ssh`, or `~/.aws`. Never embed secrets in a brief.
-- **Output format**: return only a concise list of modified files, verification command outputs, and unresolved blockers.
-- **Retry cap**: at most 1 retry per stage with the exact failure output attached; escalate to the user on second failure.
-
-## Multi-Repo & Worktrees
-- **Contract first**: finalize and verify upstream schemas/libs before spawning downstream consumer threads.
-- **Isolation**: run parallel tasks in separate Git worktrees from a clean `HEAD`. Concurrent agents must never share branches, lockfiles, or build directories.
-- **Merge order**: settle threads and open PRs in dependency order: shared libs/schemas → backend services → frontend/clients.
-
-## Context & Token Hygiene
-- Prefer `rg`/targeted searches and line-range reads (`offset`/`limit`). Never dump whole files or directories into Opus.
-- Summarize build, lint, and test outputs; inspect full stack traces only on failure.
-
-## Git
-- Commit, push, tag, or open PRs only when explicitly asked. Use Conventional Commits.
-- Never run destructive commands without explicit authorization: `git reset --hard`, `git push --force`, `git clean -fd`, `git rebase`, branch deletion, or `git checkout .`.
-
-# graphify
-- **graphify** (`~/.claude/skills/graphify/SKILL.md`) - any input to knowledge graph. Trigger: `/graphify`
-When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
+## 5. Planning, Reviews & Hygiene
+- **Prototype over abstract plans:** validate uncertain designs with a small, disposable prototype in an isolated worktree instead of debating long plan documents.
+- **Clean up artifacts:** delete temporary plan files, scratch scripts, or debug logs before finalizing.
+- **Small, ordered PRs:** break large features into narrow, independently verifiable PRs with concrete verification evidence in the description.
+- **Skeptical review triage:** verify whether each automated or human review finding is a real defect before applying changes.
