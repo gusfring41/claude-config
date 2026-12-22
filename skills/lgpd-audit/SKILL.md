@@ -57,7 +57,7 @@ Any individual or legal entity (public or private) that processes personal data,
 - [ ] Data Protection Officer / *Encarregado* is appointed, and their contact information is public.
 - [ ] ROPA (Record of Processing Activities) is maintained and up to date.
 - [ ] International data transfer mechanisms are mapped and lawful.
-- [ ] Incident response plan includes breach notification to the ANPD and data subjects within a "reasonable time" (standardized as 2 working days by ANPD guidance).
+- [ ] Incident response plan includes breach notification to the ANPD and data subjects within 3 business days of learning that personal data was affected (Resolução CD/ANPD nº 15/2024; doubled for small-scale processing agents).
 - [ ] Contracts with processors (operators) include strict LGPD compliance clauses.
 
 ---
@@ -68,9 +68,9 @@ Any individual or legal entity (public or private) that processes personal data,
 |---|---|---|
 | Legal Bases | 10 bases (Includes Credit Protection) | 6 bases |
 | DPO Requirement | Mandatory for most controllers (*Encarregado*) | Mandatory only under specific conditions |
-| Breach Notification | 2 working days (per ANPD resolution) | 72 hours to supervisory authority |
+| Breach Notification | 3 business days (Resolução CD/ANPD nº 15/2024) | 72 hours to supervisory authority |
 | Fines & Penalties | Up to 2% of gross revenue in Brazil (capped at R$ 50M per infraction) | Up to 4% of global revenue (or €20M) |
-| Special Data Categories| Similar, but LGPD explicitly includes union membership | Similar, explicitly includes genetic/biometric |
+| Special Data Categories | Art. 5, II: includes union membership, health, genetic and biometric data | Art. 9: equivalent list |
 
 ## Output Format
 
@@ -79,10 +79,3 @@ Deliver:
 - Priority action items ranked by risk of ANPD sanctions
 - Data subject rights (Art. 18) implementation plan
 - Documentation and governance requirements list
-
-## Integration with Other Agents
-
-- Pair with **compliance-auditor** for full regulatory audit and cross-border comparisons (e.g., GDPR + LGPD).
-- Work with **security-auditor** to validate technical security safeguards (Art. 46).
-- Combine with **legal-advisor** to draft vendor agreements and legitimate interest assessments (LIA).
-- Coordinate with **privacy-by-design** practices for localizing global products for the Brazilian market.
