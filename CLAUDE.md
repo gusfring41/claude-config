@@ -1,7 +1,7 @@
 # Global Engineering & Agent Contract
 
 ## 1. Alignment & Finish Conditions
-- Before any non-trivial implementation, restate in your own words: (1) the goal, (2) the problem being solved, and (3) the smallest change required.
+- Before a non-trivial implementation, say in a sentence or two what you will change and why, then proceed. Stop to ask only when the answer would change the work.
 - Never start open-ended work without a concrete **Finish Condition** (an observable command, runtime check, or behavioral assertion).
 - Never quietly relax a finish condition when hitting obstacles. If a check cannot be completed or verified, report `inconclusive` with exact reasons—never fake confidence.
 
@@ -24,7 +24,7 @@
 
 ## 4. Multi-Agent & Cross-Provider Routing (T3 Code)
 - **Single-agent by default.** Only spawn subagents or `delegate_task` when one of these triggers applies:
-  1. **Context Protection:** lookup, log scan, or broad codebase exploration (>5 files or >1,000 tokens of noise). Delegate to `explorer` (Haiku) or Google Antigravity via `delegate_task` and return only a 50–150 token summary.
+  1. **Context Protection:** a broad sweep or noisy log whose raw output you won't need again. Delegate to `explorer` (Haiku) or Google Antigravity via `delegate_task` and get back the answer with `path:line` evidence. Read directly when you will edit or reason about the files; delegating a small lookup costs more than doing it.
   2. **Parallelization:** independent search facets or competing throwaway architecture prototypes. Never edit the same directory concurrently—always isolate parallel work in separate Git worktrees.
   3. **Independent Judgment:** before declaring a non-trivial task complete, route the `git diff` + verification evidence to a clean context on the **opposite provider** (Claude → Antigravity, or Antigravity → Claude via `delegate_task`, falling back to `auditor`) to audit for real bugs and tautological tests.
 - **Quota fallback:** if the active provider hits a rate limit, hand off the Finish Condition and current `git status`/`git diff` summary to the other provider instead of pausing work.
