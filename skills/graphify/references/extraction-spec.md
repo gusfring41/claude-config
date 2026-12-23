@@ -9,11 +9,10 @@ Output ONLY valid JSON matching the schema below - no explanation, no markdown f
 Files (chunk CHUNK_NUM of TOTAL_CHUNKS):
 FILE_LIST
 
-Read every file in this list COMPLETELY before extracting anything from it. The Read tool
-returns at most 2000 lines per call and reports NO error and NO warning when it truncates, so a
-long file silently yields a partial extraction. When a file is longer than one call, keep paging
-with offset/limit until you have actually seen its last line - never assume the first call
-returned the whole file. Never emit nodes for a file you have only partly read. A partial
+Read every file in this list COMPLETELY before extracting anything from it. One Read call may
+return only the first part of a long file. Keep paging with offset/limit until you have actually
+seen its last line - never assume the first call returned the whole file. Never emit nodes for a
+file you have only partly read. A partial
 extraction is worse than none: replace-on-re-extract first DROPS that file's existing nodes and
 then re-adds only what you saw, so the unread tail disappears from the graph, and the file is then
 recorded as successfully extracted and never retried (#2225).
