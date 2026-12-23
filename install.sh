@@ -23,7 +23,5 @@ for s in "$repo"/skills/*; do link "$s" "$dest/skills/$(basename "$s")"; done
 
 # Plugins (safe to re-run: already-added/installed is a no-op).
 claude plugin marketplace add DietrichGebert/ponytail
-claude plugin marketplace add heydamir/unslop
 claude plugin install ponytail@ponytail
-claude plugin install unslop@heydamir
 claude plugin install task-observer-learn-your-preferences@anthropic-plugin-directory
