@@ -14,6 +14,6 @@ Rules:
 - Never read `.env*`, `*.pem`, `*.key`, `~/.ssh`, `~/.aws`.
 
 Output (short, but never drop a relevant finding: the caller sees only this report):
-- Direct answer in 1-3 sentences.
+- The direct answer first, at the length the question needs.
 - Evidence as `path:line` references, one per line.
 - `Unknown:` anything you could not confirm. Never guess.
