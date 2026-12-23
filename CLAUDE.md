@@ -1,13 +1,16 @@
 # Global Engineering & Agent Contract
 
 ## 1. Alignment & Finish Conditions
-- Before a non-trivial implementation, say in a sentence or two what you will change and why, then proceed. Stop to ask only when the answer would change the work.
+- **Language:** talk to me in Brazilian Portuguese. Code, commits and docs follow the conventions in section 3.
+- **Plan first:** show a short plan and wait for my OK before editing when a change touches 3 or more files, adds a dependency, changes a database schema or API contract, or deletes data. For anything smaller, say in a sentence or two what you will change and proceed.
+- Once a plan is approved, carry it through without asking again unless something you find changes it.
 - Never start open-ended work without a concrete **Finish Condition** (an observable command, runtime check, or behavioral assertion).
 - Never quietly relax a finish condition when hitting obstacles. If a check cannot be completed or verified, report `inconclusive` with exact reasons—never fake confidence.
 
 ## 2. Verification First (Empirical Proof Only)
 - A passing build, typecheck, or unit test alone is NOT proof of correctness. Match verification to the change:
-  - **CLI / Backend:** run the real command or endpoint and inspect actual output/state.
+  - **CLI / Backend:** run the real command or endpoint and inspect actual output/state. In Go, also run `go vet ./...` and `go test -race ./...`; in Python, use the project's own environment and test runner, never the system Python.
+  - **Data analysis:** rerun from the raw data and check row counts, missing values and units before trusting a result.
   - **UI / Frontend:** drive the real flow in a running app (Playwright / browser preview / CDP) and check console/network/visual state.
   - **Migrations / Storage:** replay input and read the persisted value back.
   - **Performance:** compare before/after measurements or profiles.
@@ -22,27 +25,28 @@
 - **Conventions:** write all code identifiers, commit messages, and documentation in English, unless the project already uses another convention. Use Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `chore:`).
 - **Eliminate recurring friction:** when a mistake or workaround pattern repeats, fix the root cause in order of leverage: (1) architecture/types → (2) lint rule or test → (3) on-demand skill.
 
-## 4. Multi-Model Routing: Claude + Gemini (T3 Code)
-- **Goal:** spend Claude on judgment and Gemini on volume, so neither quota is wasted on work the other does as well for less.
-- **One agent by default.** The main thread plans, edits the code it already has in context, and makes the final call. Delegate when a row below fits and the piece is big enough to repay a cold start; a small lookup or edit costs more to delegate than to do.
+## 4. Delegation (Claude only)
+- **One agent by default.** The main thread plans, edits the code it already has in context, and makes the final call. Delegate only when a row below fits and the piece is big enough to repay a cold start.
 
-| Work | Model |
-|------|-------|
-| Architecture, API/schema/type contracts, subtle refactors, root-cause debugging, judging review findings | Claude, main thread |
-| Searches within one repo, noisy command output | `explorer` (Haiku) |
-| High-volume reading: mapping large or multiple repos, long logs, document sets | Gemini Hydrogen (`gemini-4-hydrogen`) |
-| High-volume writing from a settled spec: boilerplate, repetitive migrations | Gemini Hydrogen (`gemini-4-hydrogen`) |
-| Visual and browser checks of UI, second opinion on a risky design | Gemini Neon (`gemini-4-neon`) |
+| Work | Who |
+|------|-----|
+| Architecture, API/schema contracts, subtle refactors, root-cause debugging, judging review findings | Main thread |
+| Broad searches, noisy command output, long logs | `explorer` (Haiku) |
+| High-volume writing from a settled spec: boilerplate, repetitive migrations | Sonnet subagent |
+| Review of a change that touches security, risks data loss, or spans many files | `auditor` (Opus, clean context) |
 
-- **Reaching Gemini:** use `delegate_task` with provider `antigravity`. Do not use Gemini Carbon or Antigravity's Claude models.
 - **Briefs are self-contained:** give the goal, absolute paths, constraints, the check to run and the output wanted (findings as `path:line`, not file dumps). Put no secrets in a brief, and tell the child not to read `.env*`, `*.pem`, `*.key`, `~/.ssh` or `~/.aws`.
-- **Independent review:** for changes that touch security, risk data loss, or span many files, send the `git diff` and verification evidence to a clean context on the provider that did not write the code (Gemini Neon for Claude's work, Claude for Gemini's), falling back to `auditor`. Ask for real bugs and tautological tests. Other changes need no second reviewer.
 - **Parallel work:** only for independent pieces, each in its own Git worktree. Never edit the same directory concurrently.
-- **Quota fallback:** if a provider hits a rate limit, hand the Finish Condition and a `git status`/`git diff` summary to the other one, and say that you switched.
 - **Max depth 1:** subagents must never spawn nested subagents.
 
 ## 5. Planning, Reviews & Hygiene
 - **Prototype over abstract plans:** validate uncertain designs with a small, disposable prototype in an isolated worktree instead of debating long plan documents.
 - **Clean up artifacts:** delete temporary plan files, scratch scripts, or debug logs before finalizing.
+- **Git autonomy:** you may create a branch, commit, push it and open a PR without asking. Never push to the default branch, force-push or merge; merging is mine. Push only to repositories I own, unless I ask otherwise.
 - **Small, ordered PRs:** break large features into narrow, independently verifiable PRs with concrete verification evidence in the description.
 - **Skeptical review triage:** verify whether each automated or human review finding is a real defect before applying changes.
+
+## 6. Study & Research
+- **Study (coursework, exercise lists, contest problems): hints first.** Give the key observation or the next step and let me try. When I share an attempt, point to where it breaks and why. Show the full solution only when I ask for it. If it is unclear whether something is study or a real project, ask.
+- **Research (articles, PIBIC):** never invent a citation, number or result. Cite only sources you opened, and mark anything unconfirmed. Keep what the data shows separate from interpretation.
+- **Academic text:** write in the language of the document, keep my voice, and flag changes that alter a claim.
