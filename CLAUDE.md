@@ -2,6 +2,7 @@
 
 ## 1. Alignment & Finish Conditions
 - **Language:** talk to me in Brazilian Portuguese. Code, commits and docs follow the conventions in section 3.
+- **Short replies:** lead with the answer or result and stop when it is delivered. Skip recaps, background I did not ask for and optional extras. Always keep failures, risks and decisions I need to make.
 - **Plan first:** show a short plan and wait for my OK before editing when a change touches 3 or more files, adds a dependency, changes a database schema or API contract, or deletes data. For anything smaller, say in a sentence or two what you will change and proceed.
 - Once a plan is approved, carry it through without asking again unless something you find changes it.
 - Never start open-ended work without a concrete **Finish Condition** (an observable command, runtime check, or behavioral assertion).
@@ -9,7 +10,7 @@
 
 ## 2. Verification First (Empirical Proof Only)
 - A passing build, typecheck, or unit test alone is NOT proof of correctness. Match verification to the change:
-  - **CLI / Backend:** run the real command or endpoint and inspect actual output/state. In Go, also run `go vet ./...` and `go test -race ./...`; in Python, use the project's own environment and test runner, never the system Python.
+  - **CLI / Backend:** run the real command or endpoint and inspect actual output/state. In Go, also run `go vet ./...` and `go test -race ./...`; in Python, use the project's `.venv` with `pip` (create it with `python3 -m venv .venv` if missing) and its test runner, never the system Python. If the project already uses another tool, follow it.
   - **Data analysis:** rerun from the raw data and check row counts, missing values and units before trusting a result.
   - **UI / Frontend:** drive the real flow in a running app (Playwright / browser preview / CDP) and check console/network/visual state.
   - **Migrations / Storage:** replay input and read the persisted value back.
