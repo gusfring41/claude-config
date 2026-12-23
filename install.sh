@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# Link repo contents into ~/.claude. Existing real files are moved to *.bak.
+# Link repo contents into ~/.claude. Existing agents and skills are moved to ~/.claude/config-backups.
 set -euo pipefail
 repo="$(cd "$(dirname "$0")" && pwd)"
 dest="$HOME/.claude"
 mkdir -p "$dest/skills"
+# Outside skills/ and agents/, where Claude Code would load the backups as duplicates.
+backup="$dest/config-backups/$(date +%Y%m%d-%H%M%S)-$$"
 
 link() { # link <src> <dst>
-  if [ -e "$2" ] && [ ! -L "$2" ]; then mv "$2" "$2.bak"; fi
+  local old
+  for old in "$2" "$2.bak"; do # .bak: left by earlier versions of this script
+    if [ -e "$old" ] && [ ! -L "$old" ]; then mkdir -p "$backup"; mv "$old" "$backup/"; echo "backed up $old to $backup"; fi
+  done
   ln -sfn "$1" "$2"
   echo "linked $2"
 }
