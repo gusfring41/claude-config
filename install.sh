@@ -21,6 +21,18 @@ echo "imported $dest/CLAUDE.md"
 link "$repo/agents" "$dest/agents"
 for s in "$repo"/skills/*; do link "$s" "$dest/skills/$(basename "$s")"; done
 
+# graphify needs a PowerShell SKILL.md on Windows; its other files are the same on every platform.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    if [ -L "$dest/skills/graphify" ]; then
+      echo "error: $dest/skills/graphify is a symlink, so the Windows version would overwrite the repo copy" >&2
+      exit 1
+    fi
+    cp "$repo/windows/graphify/SKILL.md" "$dest/skills/graphify/SKILL.md"
+    echo "installed Windows graphify skill"
+    ;;
+esac
+
 # Plugins (safe to re-run: already-added/installed is a no-op).
 claude plugin marketplace add DietrichGebert/ponytail
 claude plugin install ponytail@ponytail
